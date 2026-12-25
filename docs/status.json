@@ -1,13 +1,13 @@
 {
  "state": "up",
  "since": "2026-10-20T15:11:54Z",
- "last_check": "2026-12-25T14:45:21Z",
+ "last_check": "2026-12-25T20:16:15Z",
  "last_result": "up",
- "probes_up": 3,
+ "probes_up": 2,
  "probes_done": 3,
- "rtt_ms": 45.4,
+ "rtt_ms": 43.6,
  "confirm_checks": 2,
  "log_start": "2026-10-20T15:11:54Z",
- "checks_total": 240,
+ "checks_total": 241,
  "outages": []
 }
