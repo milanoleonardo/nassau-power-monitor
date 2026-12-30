@@ -37,7 +37,8 @@ Email is skipped, and the check still runs, until `SMTP_USER`, `SMTP_PASSWORD` a
 `ALERT_TO` are all set. To get an app password: Gmail → Google Account → Security →
 2-Step Verification → App passwords; Yahoo → Account Security → Generate app password.
 To verify the setup, run the `check-power` workflow by hand with **Send a test email**
-ticked.
+ticked. It goes to the sending mailbox only, unless **Send the test to all recipients**
+is ticked too.
 
 If the ISP hands the router a new IPv6 address after a reconnect, update `TARGETS`
 (or point it at a DDNS name that follows the router).

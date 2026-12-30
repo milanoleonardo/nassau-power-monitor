@@ -9,6 +9,10 @@ on:
         description: "Send a test email instead of running a check"
         type: boolean
         default: false
+      test_everyone:
+        description: "Send the test to all recipients, not just the sending mailbox"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -32,7 +36,7 @@ jobs:
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          ALERT_TO: ${{ secrets.ALERT_TO }}
+          ALERT_TO: ${{ inputs.test_everyone && secrets.ALERT_TO || secrets.SMTP_USER }}
 
       - name: Trace the router from Globalping probes
         if: ${{ !inputs.test_email }}

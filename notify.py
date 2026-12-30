@@ -9,6 +9,7 @@ import os
 import smtplib
 import ssl
 import sys
+import time
 from datetime import datetime
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
@@ -26,6 +27,9 @@ SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
 ALERT_FROM = env("ALERT_FROM") or SMTP_USER
 ALERT_TO = [a.strip() for a in env("ALERT_TO").split(",") if a.strip()]
 STATUS_URL = env("STATUS_URL", "https://milanoleonardo.github.io/nassau-power-monitor/")
+
+SEND_ATTEMPTS = 4
+RETRY_PAUSE_S = 30
 
 TZ = ZoneInfo("America/Nassau")
 
@@ -62,22 +66,33 @@ def send(subject, body):
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(domain="nassau-power-monitor")
     msg.set_content(body)
-    try:
-        if SMTP_PORT == 465:
-            with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=30, context=ssl.create_default_context()) as s:
-                s.login(SMTP_USER, SMTP_PASSWORD)
-                s.send_message(msg)
-        else:
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as s:
-                s.starttls(context=ssl.create_default_context())
-                s.login(SMTP_USER, SMTP_PASSWORD)
-                s.send_message(msg)
-    except (smtplib.SMTPException, OSError) as e:
-        # Never let a mail problem break the check itself; surface it in the Actions log.
-        print(f"::warning::email alert failed: {e}", file=sys.stderr)
-        return False
-    print(f"email sent to {', '.join(ALERT_TO)}: {subject}")
-    return True
+    # The alert is only triggered on the check where the state flips, so a failed
+    # send is not repeated by the next check: retry here before giving up.
+    for attempt in range(1, SEND_ATTEMPTS + 1):
+        try:
+            deliver(msg)
+        except (smtplib.SMTPException, OSError) as e:
+            # Never let a mail problem break the check itself; surface it in the Actions log.
+            print(f"::warning::email attempt {attempt}/{SEND_ATTEMPTS} failed: {e}", file=sys.stderr)
+            if attempt < SEND_ATTEMPTS:
+                time.sleep(RETRY_PAUSE_S)
+            continue
+        print(f"email sent to {', '.join(ALERT_TO)}: {subject}")
+        return True
+    return False
+
+
+def deliver(msg):
+    context = ssl.create_default_context()
+    if SMTP_PORT == 465:
+        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=30, context=context) as s:
+            s.login(SMTP_USER, SMTP_PASSWORD)
+            s.send_message(msg)
+    else:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as s:
+            s.starttls(context=context)
+            s.login(SMTP_USER, SMTP_PASSWORD)
+            s.send_message(msg)
 
 
 def outage_started(status):
